@@ -1,0 +1,252 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Blog</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <h1 class="logo">My Blog</h1>
+      <button id="newPostBtn">+ New Post</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Search posts..." />
+    </div>
+    <ul id="postList" class="post-list"></ul>
+
+    <section id="editor" class="editor hidden">
+      <h2 id="editorTitle">New Post</h2>
+      <input id="postTitle" type="text" placeholder="Post Title" />
+      <textarea id="postContent" placeholder="Write your content here..."></textarea>
+      <input id="postTags" type="text" placeholder="Tags (comma separated)" />
+      <div class="editor-actions">
+        <button id="savePost">Save</button>
+        <button id="cancelEdit">Cancel</button>
+      </div>
+    </section>
+
+    <section id="viewPost" class="view-post hidden">
+      <button id="backToList">← Back</button>
+      <h2 id="viewTitle"></h2>
+      <p id="viewDate" class="date"></p>
+      <div id="viewContent"></div>
+      <p id="viewTags" class="tags"></p>
+      <div class="editor-actions">
+        <button id="editPost">Edit</button>
+        <button id="deletePost">Delete</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© 2025 My Blog — Built with HTML, CSS & JS</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
+
+/* style.css */
+body {
+  font-family: Arial, sans-serif;
+  background: #f7f7f7;
+  margin: 0;
+}
+.container {
+  width: 90%;
+  max-width: 800px;
+  margin: auto;
+}
+.header {
+  background: #333;
+  color: #fff;
+  padding: 1em 0;
+}
+.logo {
+  margin: 0;
+  display: inline-block;
+}
+.header button {
+  float: right;
+  background: #fff;
+  color: #333;
+  padding: 0.5em 1em;
+  border: none;
+  cursor: pointer;
+}
+.search-bar {
+  margin: 1em 0;
+}
+.search-bar input {
+  width: 100%;
+  padding: 0.5em;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+.post-list {
+  list-style: none;
+  padding: 0;
+}
+.post-list li {
+  background: #fff;
+  margin-bottom: 1em;
+  padding: 1em;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid #ddd;
+}
+.hidden {
+  display: none;
+}
+.editor, .view-post {
+  background: #fff;
+  padding: 1em;
+  border-radius: 4px;
+  border: 1px solid #ddd;
+}
+.editor input, .editor textarea {
+  width: 100%;
+  margin-bottom: 0.5em;
+  padding: 0.5em;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+.editor-actions button {
+  padding: 0.5em 1em;
+  margin-right: 0.5em;
+  cursor: pointer;
+}
+.footer {
+  text-align: center;
+  padding: 1em 0;
+  background: #333;
+  color: #fff;
+  margin-top: 2em;
+}
+.date {
+  color: #555;
+  font-size: 0.9em;
+}
+.tags {
+  margin-top: 0.5em;
+  color: #007BFF;
+}
+
+// script.js
+const postList = document.getElementById('postList');
+const newPostBtn = document.getElementById('newPostBtn');
+const editor = document.getElementById('editor');
+const viewPost = document.getElementById('viewPost');
+const postTitle = document.getElementById('postTitle');
+const postContent = document.getElementById('postContent');
+const postTags = document.getElementById('postTags');
+const savePost = document.getElementById('savePost');
+const cancelEdit = document.getElementById('cancelEdit');
+const backToList = document.getElementById('backToList');
+const viewTitle = document.getElementById('viewTitle');
+const viewDate = document.getElementById('viewDate');
+const viewContent = document.getElementById('viewContent');
+const viewTags = document.getElementById('viewTags');
+const editPostBtn = document.getElementById('editPost');
+const deletePostBtn = document.getElementById('deletePost');
+const searchInput = document.getElementById('searchInput');
+
+let posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+let editingId = null;
+
+function renderPosts(filter = '') {
+  postList.innerHTML = '';
+  const filtered = posts.filter(p =>
+    p.title.toLowerCase().includes(filter.toLowerCase()) ||
+    p.content.toLowerCase().includes(filter.toLowerCase()) ||
+    p.tags.join(' ').toLowerCase().includes(filter.toLowerCase())
+  );
+  if (filtered.length === 0) {
+    postList.innerHTML = '<li>No posts yet.</li>';
+    return;
+  }
+  filtered.forEach(post => {
+    const li = document.createElement('li');
+    li.innerHTML = `<h3>${post.title}</h3><p class="date">${new Date(post.createdAt).toLocaleString()}</p>`;
+    li.onclick = () => openPost(post.id);
+    postList.appendChild(li);
+  });
+}
+
+function openPost(id) {
+  const post = posts.find(p => p.id === id);
+  if (!post) return;
+  editor.classList.add('hidden');
+  viewPost.classList.remove('hidden');
+  viewTitle.textContent = post.title;
+  viewDate.textContent = new Date(post.createdAt).toLocaleString();
+  viewContent.textContent = post.content;
+  viewTags.textContent = post.tags.length ? 'Tags: ' + post.tags.join(', ') : '';
+  editingId = id;
+}
+
+function showEditor(isEdit = false) {
+  editor.classList.remove('hidden');
+  viewPost.classList.add('hidden');
+  document.getElementById('editorTitle').textContent = isEdit ? 'Edit Post' : 'New Post';
+}
+
+newPostBtn.onclick = () => {
+  editingId = null;
+  postTitle.value = '';
+  postContent.value = '';
+  postTags.value = '';
+  showEditor(false);
+};
+
+savePost.onclick = () => {
+  const title = postTitle.value.trim();
+  const content = postContent.value.trim();
+  const tags = postTags.value.split(',').map(t => t.trim()).filter(Boolean);
+  if (!title) { alert('Title is required'); return; }
+
+  if (editingId) {
+    posts = posts.map(p => p.id === editingId ? { ...p, title, content, tags } : p);
+  } else {
+    posts.unshift({ id: Date.now(), title, content, tags, createdAt: new Date().toISOString() });
+  }
+  localStorage.setItem('blogPosts', JSON.stringify(posts));
+  renderPosts();
+  editor.classList.add('hidden');
+};
+
+cancelEdit.onclick = () => editor.classList.add('hidden');
+
+backToList.onclick = () => {
+  viewPost.classList.add('hidden');
+};
+
+editPostBtn.onclick = () => {
+  const post = posts.find(p => p.id === editingId);
+  if (!post) return;
+  postTitle.value = post.title;
+  postContent.value = post.content;
+  postTags.value = post.tags.join(', ');
+  showEditor(true);
+};
+
+deletePostBtn.onclick = () => {
+  if (!confirm('Delete this post?')) return;
+  posts = posts.filter(p => p.id !== editingId);
+  localStorage.setItem('blogPosts', JSON.stringify(posts));
+  viewPost.classList.add('hidden');
+  renderPosts();
+};
+
+searchInput.oninput = e => {
+  renderPosts(e.target.value);
+};
+
+renderPosts();
